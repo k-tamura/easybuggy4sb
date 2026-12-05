@@ -26,6 +26,10 @@ Keycloak、MySQL、攻撃者のアプリと連携して起動する場合
 -
 EasyBuggy Boot単独で起動する場合（`docker compose up`より攻撃できる脆弱性が減ります）
 
+    $ docker run --rm -p 443:443 tamura246/easybuggy-boot
+
+または
+
     $ mvn spring-boot:run
 
 ( または[JVMオプション](https://github.com/k-tamura/easybuggy4sb/blob/master/pom.xml#L188-L223)付きで ``` java -jar ROOT.war ``` か任意のサーブレットコンテナに ROOT.war をデプロイ。 )
