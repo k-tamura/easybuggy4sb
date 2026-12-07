@@ -14,19 +14,29 @@ Class.forName("com.mysql.jdbc.Driver");
 try (Connection conn = DriverManager.getConnection(
         "jdbc:mysql://db:3306/easybuggy?useSSL=false", "admin", "password")) {
 
-    // Get a list of tables
-    List<String> tables = new ArrayList<>();
-    try (PreparedStatement ps = conn.prepareStatement("SHOW TABLES");
-        ResultSet rs = ps.executeQuery()) {
+    // Database-specific identifier quote character ("`" on MySQL, "\"" on Derby)
+    DatabaseMetaData dbmd = conn.getMetaData();
+    String quote = dbmd.getIdentifierQuoteString();
+    if (quote == null || quote.trim().isEmpty()) { quote = ""; }
+
+    // Get a list of tables via JDBC metadata so it works on both MySQL and Derby
+    // (Derby has no "SHOW TABLES" statement).
+    List<String[]> tables = new ArrayList<>();
+    try (ResultSet rs = dbmd.getTables(conn.getCatalog(), null, "%", new String[]{"TABLE"})) {
         while (rs.next()) {
-            tables.add(rs.getString(1));
+            tables.add(new String[]{ rs.getString("TABLE_SCHEM"), rs.getString("TABLE_NAME") });
         }
     }
     // Get all data from each table
-    for (String table : tables) {
+    for (String[] tbl : tables) {
+        String schema = tbl[0];
+        String table = tbl[1];
         out.println("<h2>" + table + " table</h2>");
 
-        String sql = "SELECT * FROM `" + table + "`";
+        String qualified = (schema != null && !schema.isEmpty())
+                ? quote + schema + quote + "." + quote + table + quote
+                : quote + table + quote;
+        String sql = "SELECT * FROM " + qualified;
         try (PreparedStatement ps = conn.prepareStatement(sql);
             ResultSet rs = ps.executeQuery()) {
             ResultSetMetaData md = rs.getMetaData();

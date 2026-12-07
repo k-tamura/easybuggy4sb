@@ -11,6 +11,7 @@ import javax.servlet.http.HttpServletRequest;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Controller;
@@ -28,6 +29,25 @@ public class UnrestrictedExtensionUploadController extends AbstractController {
     // Name of the directory where uploaded files are saved
     private static final String SAVE_DIR = "uploadFiles";
 
+    // Connection parameters hard-coded in the bundled /jsp/get_all_records.jsp sample
+    private static final String JSP_DRIVER = "com.mysql.jdbc.Driver";
+    private static final String JSP_URL = "jdbc:mysql://db:3306/easybuggy?useSSL=false";
+    private static final String JSP_CREDENTIALS = "\"admin\", \"password\"";
+
+    // Actual datasource settings (so the get_all_records.jsp sample matches the running environment,
+    // e.g. embedded Derby when run standalone, or MySQL when run with docker compose)
+    @Value("${spring.datasource.driver-class-name}")
+    private String datasourceDriver;
+
+    @Value("${spring.datasource.url}")
+    private String datasourceUrl;
+
+    @Value("${spring.datasource.username}")
+    private String datasourceUsername;
+
+    @Value("${spring.datasource.password}")
+    private String datasourcePassword;
+
     @GetMapping(value = "/ureupload")
     public ModelAndView doGet(ModelAndView mav, HttpServletRequest req, Locale locale) throws IOException {
         setViewAndCommonObjects(mav, locale, "unrestrictedextupload");
@@ -42,7 +62,7 @@ public class UnrestrictedExtensionUploadController extends AbstractController {
         Resource resource = new ClassPathResource("/jsp/command.jsp");
         mav.addObject("command_jsp", IOUtils.toString(resource.getInputStream()));
         resource = new ClassPathResource("/jsp/get_all_records.jsp");
-        mav.addObject("get_all_records_jsp", IOUtils.toString(resource.getInputStream()));
+        mav.addObject("get_all_records_jsp", resolveDatasource(IOUtils.toString(resource.getInputStream())));
         if (req.getAttribute("errorMessage") != null) {
             mav.addObject("errmsg", req.getAttribute("errorMessage"));
         }
@@ -88,6 +108,19 @@ public class UnrestrictedExtensionUploadController extends AbstractController {
             mav.addObject("errmsg", msg.getMessage("msg.convert.grayscale.fail", null, locale));
             return doGet(mav, req, locale);
         }
+    }
+
+    /*
+     * Rewrite the hard-coded JDBC connection parameters in the bundled get_all_records.jsp sample with the
+     * application's actual datasource settings (spring.datasource.*), so the sample that is shown to the
+     * user targets the database the running instance actually uses (embedded Derby when standalone, MySQL
+     * when run with docker compose) instead of always the docker compose MySQL host.
+     */
+    private String resolveDatasource(String jsp) {
+        return jsp
+                .replace(JSP_DRIVER, datasourceDriver)
+                .replace(JSP_URL, datasourceUrl)
+                .replace(JSP_CREDENTIALS, "\"" + datasourceUsername + "\", \"" + datasourcePassword + "\"");
     }
 
     // Convert color image into gray scale image.
