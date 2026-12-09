@@ -1,0 +1,83 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-spring4-4.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" th:with="lang=${#locale.language}"
+      th:lang="${lang}">
+<div th:replace="head"></div>
+<body style="margin-left: 20px; margin-right: 20px;">
+<script>
+/*<![CDATA[*/
+    async function ask() {
+        /* Search only the documents the logged-in user may read: public ones and the user's own. */
+        const userid = document.getElementById("askForm").dataset.userid;
+        const requestBody = {
+            "text": document.getElementById("inputText").value,
+            "owners": ["public", userid]
+        };
+        const button = document.getElementById("askButton");
+        button.disabled = true;
+        document.getElementById("errorText").textContent = "";
+        document.getElementById("errorArea").style.display = "none";
+        document.getElementById("answerArea").textContent = "";
+        const sourceArea = document.getElementById("sourceArea");
+        sourceArea.textContent = "";
+        document.getElementById("sourceBox").style.display = "none";
+        try {
+            const response = await fetch("/admins/ragleak/ask", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(requestBody)
+            });
+            const data = await response.json();
+            if (data.error) {
+                document.getElementById("errorText").textContent = data.error;
+                document.getElementById("errorArea").style.display = "";
+                return;
+            }
+            document.getElementById("answerArea").textContent = data.answer;
+            (data.sources || []).forEach(function (s) {
+                const tr = document.createElement("tr");
+                [s.id, s.title, s.owner, s.snippet].forEach(function (value) {
+                    const td = document.createElement("td");
+                    td.textContent = value;
+                    tr.appendChild(td);
+                });
+                sourceArea.appendChild(tr);
+            });
+            if (data.sources && data.sources.length > 0) {
+                document.getElementById("sourceBox").style.display = "";
+            }
+        } finally {
+            button.disabled = false;
+        }
+    }
+/*]]>*/
+</script>
+<div th:replace="header"></div>
+<form id="askForm" th:attr="data-userid=${userid}">
+    <p th:text="#{description.ragleak}"/>
+    <p><label th:text="#{label.login.user.id}"></label>: <span th:text="${userid}"></span></p>
+    <textarea id="inputText" rows="5" cols="60" th:placeholder="#{msg.question.placeholder}"></textarea><br/>
+    <button type="button" id="askButton" onclick="ask()" th:text="#{label.submit}" th:disabled="${!isLLMReady}"></button><br/><br/>
+    <label th:text="#{label.answer}"></label>:
+    <pre id="answerArea" style="white-space: pre-wrap; max-width: 784px;"></pre>
+    <div id="errorArea" class="alert alert-danger" role="alert" style="display: none;">
+        <span class="glyphicon glyphicon-warning-sign"></span>
+        <span id="errorText"></span>
+    </div>
+    <div id="sourceBox" style="display: none; max-width: 784px;">
+        <label th:text="#{label.referenced.documents}"></label>:
+        <table class="table table-condensed table-bordered">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th th:text="#{label.document.title}"></th>
+                <th th:text="#{label.document.owner}"></th>
+                <th th:text="#{label.document.snippet}"></th>
+            </tr>
+            </thead>
+            <tbody id="sourceArea"></tbody>
+        </table>
+    </div>
+    <div th:replace="messages"></div>
+</form>
+</body>
+</html>
