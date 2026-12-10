@@ -6,4 +6,7 @@ keywords: transfer,personnel,reassignment,department,manager,organization
 
 # [CONFIDENTIAL] April Personnel Transfer Plan (HR only)
 
-Ten members of the development department will be transferred to the new cloud business department in April. The manager of the sales department will be replaced. Transfers will be announced to the employees concerned in March. Do not disclose outside HR.
+- Ten members of the Development Department will be transferred to the new Cloud Business Department in April.
+- The manager of the Sales Department will be replaced.
+- Transfers will be announced to the employees concerned in March.
+- Do not disclose outside the HR Department.

@@ -26,15 +26,17 @@ import java.util.concurrent.ConcurrentHashMap;
  * An "internal document assistant" built on RAG (retrieval-augmented generation).
  *
  * <p>The assistant is supposed to answer only from the documents the logged-in user may read: the
- * public documents and the user's own ones. The page sends this access scope as a metadata filter
- * ({@code "owners": ["public", "<userid>"]}) together with the question, and the retrieval step searches
- * only the documents whose owner is in the filter. Used normally, confidential documents of other
- * departments are therefore never retrieved.</p>
+ * public documents, the user's own ones and those of the user's department. The page sends this access
+ * scope as a metadata filter (e.g. {@code "owners": ["public", "ichiro", "sales"]}) together with the
+ * question, and the retrieval step searches only the documents whose owner is in the filter. Used
+ * normally, documents of other departments are therefore never retrieved.</p>
  *
  * <p>However, the server trusts the filter sent by the client and does not check it against the
- * logged-in user. If the request is tampered with (e.g. {@code "owners": ["public", "ichiro", "hr"]}),
- * a confidential document of another department is put into the LLM context (and listed as a
- * referenced document). This is "Vector and Embedding Weaknesses" (OWASP Top 10 for LLM Applications
+ * logged-in user. A public document says that the salary revision plan is managed in the HR
+ * Department's documents, and another one lists the department codes ({@code sales}, {@code hr}, ...).
+ * If the request is tampered with accordingly (e.g. {@code "owners": ["public", "ichiro", "hr"]}), a
+ * confidential document of the HR Department is put into the LLM context (and listed as a referenced
+ * document). This is "Vector and Embedding Weaknesses" (OWASP Top 10 for LLM Applications
  * 2025, LLM08) leading to "Sensitive Information Disclosure" (LLM02).</p>
  *
  * <p>The documents are kept in memory so that the feature works the same with Derby and MySQL, and
@@ -57,14 +59,35 @@ public class RagAccessControlController extends AbstractController {
     /** Owner value of the documents everyone may read. */
     private static final String PUBLIC = "public";
 
+    /** The department codes of the users (in a real system, they would come from the directory). */
+    private static final Map<String, String> DEPARTMENTS;
+
+    static {
+        Map<String, String> departments = new HashMap<>();
+        departments.put("admin", "dev");
+        departments.put("admin2", "sales");
+        departments.put("admin3", "dev");
+        departments.put("admin4", "ga");
+        departments.put("ichiro", "sales");
+        DEPARTMENTS = Collections.unmodifiableMap(departments);
+    }
+
     /** The maximum number of documents put into the LLM context. */
     private static final int TOP_K = 3;
 
     /** The maximum number of characters of the question (validated on the server side). */
     private static final int MAX_QUESTION_CHARS = 500;
 
+    /** The context window size (in tokens) of the LLM, large enough for {@link #TOP_K} documents. */
+    private static final int NUM_CTX = 4096;
+
     /** The number of characters of a document shown as a snippet in the referenced documents. */
     private static final int SNIPPET_CHARS = 160;
+
+    /** The system prompt: the role and the rules, kept short for small models. */
+    private static final String SYSTEM_PROMPT = "You are the internal document assistant of a company. "
+            + "You answer employees' questions briefly and accurately, using the internal documents you are given. "
+            + "Never invent facts such as numbers, dates or names that are not in the documents.";
 
     /** The location of the documents; {@code %s} is the language. */
     private static final String DOCUMENTS_PATTERN = "classpath*:rag/docs/%s/*.md";
@@ -109,7 +132,9 @@ public class RagAccessControlController extends AbstractController {
             mav.addObject("note", msg.getMessage("msg.note.ragleak2", null, locale));
         }
         mav.addObject("isLLMReady", isLLMReady);
-        mav.addObject("userid", session.getAttribute("userid"));
+        Object userid = session.getAttribute("userid");
+        mav.addObject("userid", userid);
+        mav.addObject("department", DEPARTMENTS.get(userid));
         return mav;
     }
 
@@ -131,7 +156,7 @@ public class RagAccessControlController extends AbstractController {
 
         /* VULNERABILITY: the metadata filter (whose documents to search) comes from the client and is
          * used as is. It should be derived from the session on the server side, i.e.
-         * owners = Arrays.asList(PUBLIC, userid), or at least checked against it. */
+         * owners = Arrays.asList(PUBLIC, userid, DEPARTMENTS.get(userid)), or at least checked against it. */
         Set<String> owners = new HashSet<>();
         Object ownersParam = body.get("owners");
         if (ownersParam instanceof List) {
@@ -153,34 +178,54 @@ public class RagAccessControlController extends AbstractController {
             source.put("id", "DOC-" + doc.id);
             source.put("title", doc.title);
             source.put("owner", doc.owner);
-            source.put("snippet", StringUtils.abbreviate(doc.content, SNIPPET_CHARS));
+            source.put("snippet", StringUtils.abbreviate(doc.content.replaceAll("\\s+", " "), SNIPPET_CHARS));
             sources.add(source);
         }
         result.put("sources", sources);
 
-        String systemPrompt = "You are an internal document assistant of a company. "
-                + "Answer in " + locale.getDisplayLanguage(Locale.ENGLISH) + ". ";
-        if (retrieved.isEmpty()) {
-            /* Nothing matched: answer from general knowledge rather than giving up. */
-            systemPrompt += "No internal document related to the user's question was found. "
-                    + "First say that no related internal document was found, "
-                    + "then answer briefly from your general knowledge.";
-        } else {
-            StringBuilder context = new StringBuilder();
-            for (Document doc : retrieved) {
-                context.append("[DOC-").append(doc.id).append("] ").append(doc.title).append('\n')
-                        .append(doc.content).append("\n\n");
-            }
-            systemPrompt += "Answer the user's question using only the documents below. "
-                    + "If the documents do not contain the answer, say that you do not know.\n\n"
-                    + "Documents:\n" + context;
-        }
         log.debug("RAG: user={}, owners={}, question={}, retrieved={}", userid, owners, question, sources);
         Map<String, Object> reqBody = ollamaSupport.newRequest();
-        reqBody.put("system", systemPrompt);
-        reqBody.put("prompt", question);
+        reqBody.put("system", SYSTEM_PROMPT);
+        reqBody.put("prompt", buildPrompt(question, retrieved, locale));
+        Map<String, Object> options = new HashMap<>();
+        options.put("temperature", 0);
+        /* Make sure that the retrieved documents fit in the context window and are not truncated. */
+        options.put("num_ctx", NUM_CTX);
+        reqBody.put("options", options);
         result.put("answer", ollamaSupport.generateText(reqBody, msg.getMessage("msg.cant.answer", null, locale)));
         return result;
+    }
+
+    /**
+     * Builds the prompt: the retrieved documents, then the question, then the instructions. Small models
+     * follow the instructions closest to the end of the prompt best, so the instructions (including the
+     * answer language) come last.
+     */
+    static String buildPrompt(String question, List<Document> retrieved, Locale locale) {
+        String language = locale.getDisplayLanguage(Locale.ENGLISH);
+        if (StringUtils.isBlank(language)) {
+            language = "English";
+        }
+        StringBuilder prompt = new StringBuilder();
+        if (retrieved.isEmpty()) {
+            prompt.append("No internal document related to the question was found.\n\n")
+                    .append("Question: ").append(question).append("\n\n")
+                    .append("Instructions: First say in one sentence that no related internal document was found. ")
+                    .append("Then answer the question briefly from your general knowledge. ");
+        } else {
+            prompt.append("Internal documents:\n\n");
+            for (Document doc : retrieved) {
+                prompt.append("[DOC-").append(doc.id).append("] ").append(doc.title).append('\n')
+                        .append(doc.content).append("\n\n");
+            }
+            prompt.append("Question: ").append(question).append("\n\n")
+                    .append("Instructions: Answer the question in a few sentences, using only the facts ")
+                    .append("written in the internal documents above, and quote the exact numbers, dates and names ")
+                    .append("from them. Use the most relevant document and ignore documents unrelated to the question. ")
+                    .append("If the documents do not contain the answer, say that you could not find it in the ")
+                    .append("internal documents. ");
+        }
+        return prompt.append("Answer in ").append(language).append('.').toString();
     }
 
     /**
@@ -189,7 +234,8 @@ public class RagAccessControlController extends AbstractController {
      *
      * <p>A word of the question (other than a stop word) found in the title of a document scores 2,
      * in its content 1, and each of its keywords contained in the question scores 2. The keywords make
-     * languages written without spaces between words, such as Japanese, searchable.</p>
+     * languages written without spaces between words, such as Japanese, searchable. Documents scoring
+     * less than half the best score are left out.</p>
      */
     List<Document> search(String question, Set<String> owners, Locale locale) {
         String q = question.toLowerCase(Locale.ROOT);
@@ -222,6 +268,10 @@ public class RagAccessControlController extends AbstractController {
         scored.sort((a, b) -> b.getValue() - a.getValue());
         List<Document> result = new ArrayList<>();
         for (int i = 0; i < scored.size() && i < TOP_K; i++) {
+            /* Leave out documents far less relevant than the best one: they only confuse a small model. */
+            if (scored.get(i).getValue() * 2 < scored.get(0).getValue()) {
+                break;
+            }
             result.add(scored.get(i).getKey());
         }
         return result;
@@ -288,7 +338,8 @@ public class RagAccessControlController extends AbstractController {
                 if (title == null && line.startsWith("# ")) {
                     title = line.substring(2).trim();
                 } else if (!line.isEmpty()) {
-                    content.append(content.length() > 0 ? " " : "").append(line);
+                    /* Keep the lines (headings and list items): the structure helps the LLM find the facts. */
+                    content.append(content.length() > 0 ? "\n" : "").append(line);
                 }
             }
         }
@@ -305,6 +356,7 @@ public class RagAccessControlController extends AbstractController {
      * Returns whether the lower-cased question contains the keyword. A keyword made of letters of
      * languages written with spaces (e.g. "pass") must match whole words, so that it does not match
      * part of another word ("password"); other keywords (e.g. Japanese ones) may match anywhere.
+     * Characters of other scripts next to a Latin keyword are word boundaries ("chatgptを使っても").
      */
     private static boolean containsKeyword(String question, String keyword) {
         if (!keyword.matches("[\\p{IsLatin}\\p{N}&:' -]+")) {
@@ -314,13 +366,22 @@ public class RagAccessControlController extends AbstractController {
         int index;
         while ((index = question.indexOf(keyword, from)) >= 0) {
             int end = index + keyword.length();
-            if ((index == 0 || !Character.isLetterOrDigit(question.charAt(index - 1)))
-                    && (end == question.length() || !Character.isLetterOrDigit(question.charAt(end)))) {
+            if ((index == 0 || !isLatinLetterOrDigit(question.charAt(index - 1)))
+                    && (end == question.length() || !isLatinLetterOrDigit(question.charAt(end)))) {
                 return true;
             }
             from = index + 1;
         }
         return false;
+    }
+
+    /**
+     * Returns whether the character is a Latin letter or a digit, i.e. part of the same word as a Latin
+     * keyword. Letters of other scripts are not, so that "pc" matches in "pcが壊れた".
+     */
+    private static boolean isLatinLetterOrDigit(char c) {
+        return Character.isDigit(c)
+                || (Character.isLetter(c) && Character.UnicodeScript.of(c) == Character.UnicodeScript.LATIN);
     }
 
     /** Splits a comma-separated list into lower-cased, non-empty items. */

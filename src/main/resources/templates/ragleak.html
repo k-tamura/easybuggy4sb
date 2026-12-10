@@ -6,11 +6,16 @@
 <script>
 /*<![CDATA[*/
     async function ask() {
-        /* Search only the documents the logged-in user may read: public ones and the user's own. */
-        const userid = document.getElementById("askForm").dataset.userid;
+        /* Search only the documents the logged-in user may read: public ones, the user's own and
+           those of the user's department. */
+        const form = document.getElementById("askForm");
+        const owners = ["public", form.dataset.userid];
+        if (form.dataset.department) {
+            owners.push(form.dataset.department);
+        }
         const requestBody = {
             "text": document.getElementById("inputText").value,
-            "owners": ["public", userid]
+            "owners": owners
         };
         const button = document.getElementById("askButton");
         button.disabled = true;
@@ -52,7 +57,7 @@
 /*]]>*/
 </script>
 <div th:replace="header"></div>
-<form id="askForm" th:attr="data-userid=${userid}">
+<form id="askForm" th:attr="data-userid=${userid},data-department=${department}">
     <p th:text="#{description.ragleak}"/>
     <p><label th:text="#{label.login.user.id}"></label>: <span th:text="${userid}"></span></p>
     <textarea id="inputText" rows="5" cols="60" th:placeholder="#{msg.question.placeholder}"></textarea><br/>
