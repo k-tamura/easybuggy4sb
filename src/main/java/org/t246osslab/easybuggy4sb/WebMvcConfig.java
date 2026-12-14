@@ -6,12 +6,16 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.PathMatchConfigurer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurerAdapter;
 import org.t246osslab.easybuggy4sb.core.interceptors.ModeRestrictionInterceptor;
+import org.t246osslab.easybuggy4sb.core.interceptors.PostRedirectGetInterceptor;
 
 @Configuration
 public class WebMvcConfig extends WebMvcConfigurerAdapter {
 
     @Autowired
     private ModeRestrictionInterceptor modeRestrictionInterceptor;
+
+    @Autowired
+    private PostRedirectGetInterceptor postRedirectGetInterceptor;
 
     @Override
     public void configurePathMatch(PathMatchConfigurer configurer) {
@@ -21,5 +25,6 @@ public class WebMvcConfig extends WebMvcConfigurerAdapter {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(modeRestrictionInterceptor);
+        registry.addInterceptor(postRedirectGetInterceptor);
     }
 }

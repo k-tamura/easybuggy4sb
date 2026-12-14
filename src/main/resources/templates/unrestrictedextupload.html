@@ -33,7 +33,7 @@
 	<th:block th:if="${uploadFilePath != null}">
 		<img th:src="${uploadFilePath}" /><br /><br />
 		<div th:replace="messages"></div>
-		<input type="button" onClick='history.back();'  th:value="#{label.history.back}" />
+		<input type="button" th:onclick="|location.href='@{/ureupload}'|" th:value="#{label.history.back}" />
 	</th:block>
 </body>
 </html>

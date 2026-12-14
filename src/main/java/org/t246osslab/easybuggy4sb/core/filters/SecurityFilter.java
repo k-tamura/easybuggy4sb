@@ -10,6 +10,7 @@ import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
 import org.apache.tomcat.util.http.fileupload.FileUploadException;
 import org.apache.tomcat.util.http.fileupload.disk.DiskFileItemFactory;
@@ -18,6 +19,7 @@ import org.apache.tomcat.util.http.fileupload.servlet.ServletRequestContext;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * Servlet Filter for security
@@ -37,6 +39,8 @@ public class SecurityFilter implements Filter {
      * The maximum size permitted for a single uploaded file.
      */
     private static final int FILE_SIZE_MAX = 1024 * 1024 * 10;
+
+    private static final UrlPathHelper URL_PATH_HELPER = new UrlPathHelper();
 
     /**
      * Prevent several security vulnerabilities.
@@ -60,6 +64,13 @@ public class SecurityFilter implements Filter {
         /* Prevent XSS */
         response.addHeader("X-XSS-Protection", "1; mode=block");
 
+        /*
+         * Make the browser's Back/Forward behavior predictable. Without an explicit Cache-Control header,
+         * whether a page is restored from the cache or requested again is left to each browser's heuristics.
+         * The header is set before the chain, so a controller or Spring's resource handler can still override it.
+         */
+        response.setHeader("Cache-Control", isAuthenticationRelated(request) ? "no-store" : "no-cache, private");
+
         /* Prevent uploading large files if target starts with /ureupload, /xee, or /xxe */
         if ((target.startsWith("/ureupload") || target.startsWith("/xee") || target.startsWith("/xxe"))
                 && request.getMethod().equalsIgnoreCase("POST")) {
@@ -75,6 +86,23 @@ public class SecurityFilter implements Filter {
         }
 
        chain.doFilter(req, res);
+    }
+
+    /**
+     * Pages whose content depends on the login state must not be kept by the browser; otherwise, going back
+     * after logging out shows the page of the logged-in user, for example.
+     */
+    private static boolean isAuthenticationRelated(HttpServletRequest request) {
+        // The path without path parameters such as ";jsessionid=..." (added to the URL of the session fixation page)
+        String target = URL_PATH_HELPER.getPathWithinApplication(request);
+        if (target.startsWith("/admins") || "/serverinfo".equals(target) || target.endsWith("/login")
+                || "/logout".equals(target) || "/oidclogout".equals(target) || "/vulnerableoidcrp".equals(target)
+                || "/start".equals(target) || "/callback".equals(target)) {
+            return true;
+        }
+        HttpSession session = request.getSession(false);
+        return session != null
+                && (session.getAttribute("userid") != null || session.getAttribute("username") != null);
     }
 
     @Override
