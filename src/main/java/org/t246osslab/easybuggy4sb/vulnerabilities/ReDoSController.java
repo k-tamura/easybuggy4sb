@@ -1,4 +1,4 @@
-package org.t246osslab.easybuggy4sb.performance;
+package org.t246osslab.easybuggy4sb.vulnerabilities;
 
 import java.util.Date;
 import java.util.Locale;
@@ -13,13 +13,13 @@ import org.springframework.web.servlet.ModelAndView;
 import org.t246osslab.easybuggy4sb.controller.AbstractController;
 
 @Controller
-public class SlowRegularExpressionController extends AbstractController {
+public class ReDoSController extends AbstractController {
 
 	@RequestMapping(value = "/slowre")
 	public ModelAndView process(@RequestParam(value = "word", required = false) String word, ModelAndView mav,
 			Locale locale) {
 		String message;
-        setViewAndCommonObjects(mav, locale, "slowregex");
+        setViewAndCommonObjects(mav, locale, "redos");
 		if (StringUtils.isNotBlank(word)) {
 			if (isMatched(word)) {
 				message = msg.getMessage("msg.match.regular.expression", null, locale);
