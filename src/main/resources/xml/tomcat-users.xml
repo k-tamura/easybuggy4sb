@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<tomcat-users xmlns="http://tomcat.apache.org/xml"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://tomcat.apache.org/xml tomcat-users.xsd"
+              version="1.0">
+    <role rolename="user"/>
+    <role rolename="manager"/>
+    <role rolename="admin"/>
+    <user username="admin" password="password" roles="admin,manager,user"/>
+    <user username="joe" password="password" roles="user"/>
+    <user username="anna" password="password" roles="user,manager"/>
+    <user username="ken" password="password" roles="user"/>
+</tomcat-users>
