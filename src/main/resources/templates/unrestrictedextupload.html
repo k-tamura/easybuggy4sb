@@ -19,12 +19,14 @@
 		<div th:if="${hideHints == null or !hideHints}" class="alert alert-info" role="alert">
 			<span class="glyphicon glyphicon-info-sign"></span>
 			<th:block th:utext="${note}"></th:block><br /><br />
-			<ol><li><th:block th:utext="${step1}"></th:block><br />
+			<ol><li><th:block th:utext="${step1}"></th:block>
+					<button type="button" class="btn btn-default btn-xs copy-code" data-target="code1" th:attr="data-copied=#{label.copied}" th:text="#{label.copy}"></button><br />
 					<pre id="code1" class="prettyprint lang-xml" th:text="${command_jsp}" style="max-height: 100px; overflow-y: auto;"></pre></li>
 				<li><th:block th:utext="${step2}"></th:block><br /></li>
 				<li><th:block th:utext="${step3}"></th:block><br /></li>
 				<li><th:block th:utext="${step4}"></th:block><br /></li>
-				<li><th:block th:utext="${step5}"></th:block><br />
+				<li><th:block th:utext="${step5}"></th:block>
+					<button type="button" class="btn btn-default btn-xs copy-code" data-target="code2" th:attr="data-copied=#{label.copied}" th:text="#{label.copy}"></button><br />
 					<pre id="code2" class="prettyprint lang-xml" th:text="${get_all_records_jsp}" style="max-height: 100px; overflow-y: auto;"></pre></li>
 				<li><th:block th:utext="${step6}"></th:block><br /></li></ol>
 		</div>
@@ -35,5 +37,44 @@
 		<div th:replace="messages"></div>
 		<input type="button" th:onclick="|location.href='@{/ureupload}'|" th:value="#{label.history.back}" />
 	</th:block>
+	<script type="text/javascript">
+	/*<![CDATA[*/
+	(function () {
+		function fallbackCopy(text) {
+			var ta = document.createElement('textarea');
+			ta.value = text;
+			ta.style.position = 'fixed';
+			ta.style.left = '-9999px';
+			document.body.appendChild(ta);
+			ta.focus();
+			ta.select();
+			try { document.execCommand('copy'); } catch (err) { /* ignore */ }
+			document.body.removeChild(ta);
+		}
+		function flash(btn) {
+			var original = btn.textContent;
+			var copied = btn.getAttribute('data-copied') || 'Copied';
+			btn.textContent = copied;
+			setTimeout(function () { btn.textContent = original; }, 1500);
+		}
+		var buttons = document.querySelectorAll('.copy-code');
+		for (var i = 0; i < buttons.length; i++) {
+			buttons[i].addEventListener('click', function () {
+				var pre = document.getElementById(this.getAttribute('data-target'));
+				if (!pre) { return; }
+				var text = pre.innerText || pre.textContent || '';
+				var btn = this;
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(text).then(function () { flash(btn); },
+						function () { fallbackCopy(text); flash(btn); });
+				} else {
+					fallbackCopy(text);
+					flash(btn);
+				}
+			});
+		}
+	})();
+	/*]]>*/
+	</script>
 </body>
 </html>
