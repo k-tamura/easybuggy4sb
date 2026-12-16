@@ -72,6 +72,19 @@ public class DefaultLoginController extends AbstractController {
             session.setAttribute("authNMsg", "authenticated");
             session.setAttribute("userid", userid);
 
+            /* Mini-CTF: remember which attack login reached the admin area, so that only the
+             * matching flag is revealed on the server information page. The value is granted
+             * only when the login actually abused the vulnerability (see ctfFlagId); a normal
+             * login - including a legitimate login through a vulnerable login page - yields
+             * null. Always overwrite the value for this login so that a flag earned by an
+             * earlier attack login is not carried over into a later, legitimate session. */
+            String ctfFlagId = ctfFlagId(userid, password);
+            if (ctfFlagId != null) {
+                session.setAttribute("ctfFlagId", ctfFlagId);
+            } else {
+                session.removeAttribute("ctfFlagId");
+            }
+
             String target = (String) session.getAttribute("target");
             if (target == null) {
                 target = "/admins/main";
@@ -138,6 +151,17 @@ public class DefaultLoginController extends AbstractController {
         User admin = userLoginHistory.get(userid);
         return admin != null && admin.getLoginFailedCount() >= accountLockCount
                 && (new Date().getTime() - admin.getLastLoginFailedTime().getTime() < accountLockTime);
+    }
+
+    /**
+     * Id of the mini-CTF flag that this login reveals once the admin area is reached, or
+     * {@code null} for none. Called after a successful authentication with the submitted
+     * credentials. The default login reveals no flag; a vulnerable login page overrides this
+     * to return its flag id only when the credentials actually exploited the vulnerability
+     * (an auth bypass), not when a legitimate account logged in through that same page.
+     */
+    protected String ctfFlagId(String userId, String password) {
+        return null;
     }
 
     protected boolean authUser(String userId, String password) {

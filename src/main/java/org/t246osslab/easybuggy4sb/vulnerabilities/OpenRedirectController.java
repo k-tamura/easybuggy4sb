@@ -10,7 +10,6 @@ import javax.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 import org.t246osslab.easybuggy4sb.controller.DefaultLoginController;
 
@@ -65,12 +64,5 @@ public class OpenRedirectController extends DefaultLoginController {
             res.sendRedirect("/openredirect/login" + loginQueryString);
         }
         return null;
-    }
-
-    @RequestMapping(value = "/serverinfo")
-    public ModelAndView serverinfo(ModelAndView mav, Locale locale) {
-        setViewAndCommonObjects(mav, locale, "serverinfo");
-        mav.addObject("properties", System.getProperties());
-        return mav;
     }
 }

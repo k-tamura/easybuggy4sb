@@ -66,6 +66,8 @@ public class FlagService {
         Map<String, String> m = new LinkedHashMap<String, String>();
         // Obfuscated (not plain text). Decoded at runtime by decode().
         m.put("el_injection",          "Iy0yPkoQCzgQCwsWGhYcCAkmVwJEH1QUXldQ");             // 2.5
+        m.put("ldap_injection",        "Iy0yPkoZAwYJOggdEwcWEw4WCz5EG1EQXgRIUEg="); // LDAP Injection
+        m.put("xpath_injection",       "Iy0yPkoNFwYNDT4aFwgQBBMQCg8sTQRNBlUdU1Fa"); // XPath Injection
         m.put("file_disclosure",       "Iy0yPkoTDgscOgUaCgEZCBQMFwQsQANHBVAaUVda");         // 2.12
         m.put("pivoting",              "Iy0yPkoFDhEWEQgdHj1GA1AcXANDS0s=");                 // 2.13
         m.put("system_prompt_leakage", "Iy0yPkoGHhQNAAwsCRAaChcNOg0WGAkUAAImUgdDGFYXVV5Q"); // 2.16
