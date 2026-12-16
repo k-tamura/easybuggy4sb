@@ -19,6 +19,7 @@ cn: Ben Alex
 sn: Alex
 uid: admin
 userPassword: password
+employeeType: admin
 
 dn: uid=admin2,ou=people,dc=t246osslab,dc=org
 objectclass: top
@@ -30,6 +31,7 @@ cn: Bob Hamilton
 sn: Hamilton
 uid: admin2
 userPassword: password
+employeeType: admin
 
 dn: uid=admin3,ou=people,dc=t246osslab,dc=org
 objectclass: top
@@ -41,6 +43,7 @@ cn: Joe Smeth
 sn: Smeth
 uid: admin3
 userPassword: password
+employeeType: admin
 
 dn: uid=admin4,ou=people,dc=t246osslab,dc=org
 objectclass: top
@@ -52,6 +55,7 @@ cn: Mouse Jerry
 sn: Mouse
 uid: admin4
 userPassword: password
+employeeType: admin
 
 dn: uid=ichiro,ou=people,dc=t246osslab,dc=org
 objectclass: top
@@ -63,3 +67,28 @@ cn: Ichiro Suzuki
 sn: Suzuki
 uid: ichiro
 userPassword: password
+employeeType: employee
+
+dn: uid=ken,ou=people,dc=t246osslab,dc=org
+objectclass: top
+objectclass: person
+objectclass: organizationalPerson
+objectclass: inetOrgPerson
+mail: ken@gmail.com
+cn: Ken Ando
+sn: Ando
+uid: ken
+userPassword: password
+employeeType: employee
+
+dn: uid=reina,ou=people,dc=t246osslab,dc=org
+objectclass: top
+objectclass: person
+objectclass: organizationalPerson
+objectclass: inetOrgPerson
+mail: reina@gmail.com
+cn: Reina Okada
+sn: Okada
+uid: reina
+userPassword: password
+employeeType: employee

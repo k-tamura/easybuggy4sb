@@ -1,9 +1,14 @@
 package org.t246osslab.easybuggy4sb.core.filters;
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
@@ -20,6 +25,13 @@ import javax.servlet.http.HttpSession;
  */
 @Component
 public class AuthenticationFilter implements Filter {
+
+    @Autowired
+    private MessageSource msg;
+
+    /** Pages that require the administrator role; a logged-in general employee is denied here. */
+    private static final Set<String> ADMIN_ONLY_PATHS = new HashSet<String>(Arrays.asList(
+            "/admins/main", "/serverinfo"));
 
     /**
      * Intercept unauthenticated requests for specific URLs and redirect to login page.
@@ -66,6 +78,18 @@ public class AuthenticationFilter implements Filter {
                 } else {
                     response.sendRedirect("/" + loginType + "/login" + queryString);
                 }
+                return;
+            }
+
+            /* Authenticated, but some pages require the administrator role. A logged-in general
+             * employee is sent back to the login page with an explanatory error, so they can
+             * re-authenticate as an administrator instead of seeing a raw 403 error page. */
+            if (ADMIN_ONLY_PATHS.contains(target) && !"admin".equals(session.getAttribute("role"))) {
+                session.setAttribute("target", target + queryString);
+                session.setAttribute("authNMsg", msg.getMessage("msg.admin.only", null, request.getLocale()));
+                session.removeAttribute("userid");
+                session.removeAttribute("role");
+                response.sendRedirect("/login");
                 return;
             }
         }

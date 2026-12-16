@@ -36,6 +36,7 @@ public class BruteForceController extends DefaultLoginController {
         if (authUser(userid, password)) {
             session.setAttribute("authNMsg", "authenticated");
             session.setAttribute("userid", userid);
+            session.setAttribute("role", "admin");
 
             String target = (String) session.getAttribute("target");
             if (target == null) {

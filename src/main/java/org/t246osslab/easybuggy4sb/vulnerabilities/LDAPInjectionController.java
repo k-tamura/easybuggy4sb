@@ -36,6 +36,13 @@ public class LDAPInjectionController extends DefaultLoginController {
     }
 
 	@Override
+	protected String loginRole(String userId) {
+		/* This is an administrator login page, so a successful login - whether a genuine account
+		 * or an injection bypass - reaches the administrator area. */
+		return "admin";
+	}
+
+	@Override
 	protected String ctfFlagId(String userId, String password) {
 		/* Grant the flag only when the login succeeded by injection, i.e. an escaped
 		 * (injection-safe) filter would not have authenticated these credentials. A genuine

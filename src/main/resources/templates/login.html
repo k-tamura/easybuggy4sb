@@ -4,7 +4,7 @@
 <body style="margin-left: 20px; margin-right: 20px;">
 	<div th:replace="header"></div>
 	<p th:text="#{msg.need.admin.privilege}" />
-	<form method="POST" th:action="${#httpServletRequest.getRequestURI()}">
+	<form id="loginForm" method="POST" th:action="${#httpServletRequest.getRequestURI()}">
 		<table  style="width:400px; height:150px">
 			<tr>
 				<td th:text="#{label.user.id} + ' : '"></td>
@@ -16,7 +16,7 @@
 			</tr>
 			<tr>
 				<td></td>
-				<td><input type="submit" th:value="#{label.login}" /></td>
+				<td><input id="loginSubmit" type="submit" th:value="#{label.login}" /></td>
 			</tr>
 		</table>
 		<input type="hidden" name="loginquerystring" th:value="${#httpServletRequest.getQueryString()}" />
@@ -27,5 +27,20 @@
 		</th:block>
 		<div th:replace="messages"></div>
 	</form>
+	<script type="text/javascript">
+	/*<![CDATA[*/
+	(function () {
+		var form = document.getElementById('loginForm');
+		if (!form) { return; }
+		var submitting = false;
+		form.addEventListener('submit', function (event) {
+			if (submitting) { event.preventDefault(); return; }
+			submitting = true;
+			var button = document.getElementById('loginSubmit');
+			if (button) { button.disabled = true; }
+		});
+	})();
+	/*]]>*/
+	</script>
 </body>
 </html>

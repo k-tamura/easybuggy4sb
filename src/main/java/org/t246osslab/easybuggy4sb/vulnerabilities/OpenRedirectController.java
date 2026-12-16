@@ -44,6 +44,7 @@ public class OpenRedirectController extends DefaultLoginController {
 
             session.setAttribute("authNMsg", "authenticated");
             session.setAttribute("userid", userid);
+            session.setAttribute("role", "admin");
 
             String gotoUrl = req.getParameter("goto");
             if (gotoUrl != null) {

@@ -45,6 +45,13 @@ public class XPathInjectionController extends DefaultLoginController {
     }
 
     @Override
+    protected String loginRole(String userId) {
+        /* This is a (legacy) administrator login page, so a successful login - whether a genuine
+         * account or an injection bypass - reaches the administrator area. */
+        return "admin";
+    }
+
+    @Override
     protected String ctfFlagId(String userId, String password) {
         /* Grant the flag only when the login succeeded by injection, i.e. the credentials are
          * not a legitimate exact username/password pair in tomcat-users.xml. A genuine account

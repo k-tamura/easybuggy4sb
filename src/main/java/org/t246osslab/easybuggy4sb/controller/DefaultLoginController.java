@@ -71,6 +71,7 @@ public class DefaultLoginController extends AbstractController {
             session = recreateSession(req, session);
             session.setAttribute("authNMsg", "authenticated");
             session.setAttribute("userid", userid);
+            session.setAttribute("role", loginRole(userid));
 
             /* Mini-CTF: remember which attack login reached the admin area, so that only the
              * matching flag is revealed on the server information page. The value is granted
@@ -87,7 +88,7 @@ public class DefaultLoginController extends AbstractController {
 
             String target = (String) session.getAttribute("target");
             if (target == null) {
-                target = "/admins/main";
+                target = "admin".equals(session.getAttribute("role")) ? "/admins/main" : "/";
             } else {
                 session.removeAttribute("target");
             }
@@ -162,6 +163,28 @@ public class DefaultLoginController extends AbstractController {
      */
     protected String ctfFlagId(String userId, String password) {
         return null;
+    }
+
+    /**
+     * Role to store on the session for the authenticated user: {@code "admin"} or
+     * {@code "employee"}. It is read from the user's {@code employeeType} attribute in the
+     * directory. Login pages whose scenario is reaching the administrator area (the injection
+     * bypass and brute-force demos) override this to always return {@code "admin"}.
+     */
+    protected String loginRole(String userId) {
+        if (userId == null) {
+            return "employee";
+        }
+        try {
+            LdapQuery query = LdapQueryBuilder.query().where("uid").is(userId.trim());
+            List<User> users = ldapTemplate.find(query, User.class);
+            if (!users.isEmpty() && "admin".equalsIgnoreCase(users.get(0).getEmployeeType())) {
+                return "admin";
+            }
+        } catch (Exception e) {
+            log.error("Exception occurs: ", e);
+        }
+        return "employee";
     }
 
     protected boolean authUser(String userId, String password) {

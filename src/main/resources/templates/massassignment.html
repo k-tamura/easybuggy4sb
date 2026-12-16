@@ -1,0 +1,72 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-spring4-4.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" th:with="lang=${#locale.language}" th:lang="${lang}">
+<div th:replace="head"></div>
+<body style="margin-left: 20px; margin-right: 20px;">
+	<div th:replace="header"></div>
+		<form action="massassignment" method="post">
+			<p th:text="#{description.register.user}" />
+			<table class="table table-bordered" style="font-size: small;">
+				<tr>
+					<td th:text="#{label.user.id} + ': '"></td>
+					<td><input type="text" name="userid" size="50" th:value="${account.userid}" /></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.last.name} + ': '"></td>
+					<td><input type="text" name="lastName" size="50" th:value="${account.lastName}" /></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.first.name} + ': '"></td>
+					<td><input type="text" name="firstName" size="50" th:value="${account.firstName}" /></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.mail} + ': '"></td>
+					<td><input type="text" name="email" size="50" th:value="${account.email}" /></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.password} + ': '"></td>
+					<td><input type="password" name="password" size="50" /></td>
+				</tr>
+				<tr>
+					<td colspan="2" align="center"><input type="submit" th:value="#{label.register}" /></td>
+				</tr>
+			</table>
+			<input type="hidden" name="admin" value="false" />
+		</form>
+		<div th:if="${registered != null}">
+			<div th:if="${escalated != null}" class="alert alert-danger" role="alert">
+				<span class="glyphicon glyphicon-warning-sign"></span>
+				<th:block th:text="#{msg.admin.account.registered}"></th:block>
+			</div>
+			<div th:if="${escalated == null}">
+				<th:block th:text="#{msg.user.registered}"></th:block><br /><br />
+			</div>
+			<table class="table table-bordered" style="font-size: small;">
+				<tr>
+					<td th:text="#{label.user.id} + ': '"></td>
+					<td th:text="${account.userid}"></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.last.name} + ': '"></td>
+					<td th:text="${account.lastName}"></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.first.name} + ': '"></td>
+					<td th:text="${account.firstName}"></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.mail} + ': '"></td>
+					<td th:text="${account.email}"></td>
+				</tr>
+				<tr>
+					<td th:text="#{label.role} + ': '"></td>
+					<td th:text="${account.admin} ? #{label.role.admin} : #{label.role.user}"></td>
+				</tr>
+			</table>
+			<p>
+				<th:block th:text="#{msg.registration.can.login(${account.userid})}"></th:block>
+				<a th:href="@{/login}" th:text="#{label.login}"></a>
+			</p>
+		</div>
+    <div th:replace="messages"></div>
+</body>
+</html>

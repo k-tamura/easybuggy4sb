@@ -23,6 +23,8 @@ public class User implements Serializable {
     private String secret = null;
     private String phone = null;
     private String mail = null;
+    @Attribute(name = "employeeType")
+    private String employeeType = null;
     private int loginFailedCount = 0;
     private Date lastLoginFailedTime = null;
 
@@ -103,5 +105,13 @@ public class User implements Serializable {
 
     public void setLastLoginFailedTime(Date lastLoginFailedTime) {
         this.lastLoginFailedTime = lastLoginFailedTime;
+    }
+
+    public String getEmployeeType() {
+        return employeeType;
+    }
+
+    public void setEmployeeType(String employeeType) {
+        this.employeeType = employeeType;
     }
 }
