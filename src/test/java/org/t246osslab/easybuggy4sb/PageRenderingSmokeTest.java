@@ -53,12 +53,13 @@ public class PageRenderingSmokeTest extends AbstractWebTest {
             "/commandijc",                // OS command injection (form only; no command run)
             "/nullbyteijct",              // Null byte injection
             "/mailheaderijct",            // Mail header injection (form only; no mail sent)
+            "/emailvalidation",           // Email validation ReDoS (form only; safe input)
             "/promptinjection",           // Prompt injection (form; LLM not required to render)
             "/systempromptleak",          // System prompt leakage (form; LLM not required)
             "/unintendedfiledisclosure",  // Sensitive information disclosure
             "/ureupload",                 // Unrestricted extension upload
             "/ursupload",                 // Unrestricted size upload
-            "/slowre",                    // ReDoS (form only; no regex evaluated)
+            "/slowre",                    // Delay due to regex parsing (form only; no regex evaluated)
     };
 
     /** Pages that require a login (reached here as an administrator). */

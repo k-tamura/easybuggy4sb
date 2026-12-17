@@ -1,0 +1,18 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-spring4-4.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" th:with="lang=${#locale.language}" th:lang="${lang}">
+<div th:replace="head"></div>
+<body style="margin-left: 20px; margin-right: 20px;">
+	<div th:replace="header"></div>
+	<form action="emailvalidation" method="post">
+		<p th:text="#{description.emailvalidation}" />
+		<label th:text="#{label.mail}"></label><span>: </span>
+		<input type="text" name="email" size="60" maxlength="255" th:value="${email}" /><br /><br />
+		<input type="submit" th:value="#{label.validate}" />
+		<span th:if="${msg != null}" th:text="${msg}" style="margin-left: 10px; font-weight: bold;"></span><br /><br />
+		<div th:if="${note != null and (hideHints == null or !hideHints)}" class="alert alert-info" role="alert">
+			<span class="glyphicon glyphicon-info-sign"></span>
+			<th:block th:utext="${note}"></th:block>
+		</div>
+	</form>
+</body>
+</html>
