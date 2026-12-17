@@ -31,3 +31,12 @@ nbdist/
 /uploadFiles/
 /.scannerwork/
 
+
+### Local-only (not part of the release)
+__pycache__/
+*.pyc
+/fold-*.sh
+
+### dist-standalone: track the source kit, ignore its build output
+/dist-standalone/out/
+/dist-standalone/work/

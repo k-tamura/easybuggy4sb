@@ -1,0 +1,17 @@
+# EasyBuggy Boot を「java -jar ROOT.war」と同じ単一プロセスで動かす配布用イメージ。
+# Java 8 (Temurin) 同梱。XSS・SQL/LDAPインジェクションなど単体で動く脆弱性を試せる。
+# （Keycloak/MySQL連携などcompose限定の脆弱性は含まれない。）
+FROM eclipse-temurin:8-jre
+
+# リリースのバージョン。スクリプトから --build-arg VER=2.0.x で上書きする。
+ARG VER=2.1.0
+
+WORKDIR /app
+
+# EasyBuggy Boot の実行可能 WAR をリリースから取得。
+ADD https://github.com/k-tamura/easybuggy4sb/releases/download/${VER}/ROOT.war /app/ROOT.war
+
+# HTTP(80) と HTTPS(443)。読者は 443 を使う。
+EXPOSE 80 443
+
+ENTRYPOINT ["java", "-jar", "/app/ROOT.war"]

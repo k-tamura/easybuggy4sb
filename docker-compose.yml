@@ -26,7 +26,7 @@ services:
       - 3306:3306
   keycloak:
     build: ./keycloak
-    image: tamura246/easybuggy4sb-keycloak:2.0
+    image: tamura246/easybuggy4sb-keycloak:2.1
     container_name: keycloak
     volumes:
       - ./attacker-app/credentials/passwords.txt:/opt/jboss/keycloak/standalone/data/password-blacklists/passwords.txt
@@ -58,7 +58,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: tamura246/easybuggy4sb-easybuggy:2.0
+    image: tamura246/easybuggy4sb-easybuggy:2.1
     container_name: easybuggy
     ports:
       - 80:80
@@ -99,7 +99,7 @@ services:
       - maven_repo:/root/.m2
   attacker-app:
     build: ./attacker-app
-    image: tamura246/easybuggy4sb-attacker-app:2.0
+    image: tamura246/easybuggy4sb-attacker-app:2.1
     container_name: attacker-app
     ports:
       - 9080:8080
@@ -116,7 +116,7 @@ services:
     environment:
       TZ: ${TZ}
   ollama:
-    image: tamura246/easybuggy4sb-ollama-llama3.2:2.0
+    image: tamura246/easybuggy4sb-ollama-llama3.2:2.1
     build:
       context: ./ollama
       args:
