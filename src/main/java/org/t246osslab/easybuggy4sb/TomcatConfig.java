@@ -1,5 +1,7 @@
 package org.t246osslab.easybuggy4sb;
 
+import java.io.File;
+
 import org.apache.catalina.connector.Connector;
 import org.springframework.boot.context.embedded.EmbeddedServletContainerFactory;
 import org.springframework.boot.context.embedded.tomcat.TomcatEmbeddedServletContainerFactory;
@@ -18,12 +20,38 @@ public class TomcatConfig {
     public EmbeddedServletContainerFactory servletContainerFactory() {
         TomcatEmbeddedServletContainerFactory tomcat = new TomcatEmbeddedServletContainerFactory();
         tomcat.addContextCustomizers(context -> context.setUseHttpOnly(false));
+        configureDocumentRoot(tomcat);
         Connector connector = new Connector(TomcatEmbeddedServletContainerFactory.DEFAULT_PROTOCOL);
         connector.setScheme("http");
         connector.setPort(80);
         connector.setSecure(false);
         tomcat.addAdditionalTomcatConnectors(connector);
         return tomcat;
+    }
+
+    /*
+     * Ensure the embedded container has a real, on-disk document root.
+     *
+     * When run exploded (e.g. "mvn spring-boot:run", as in docker compose) the directory
+     * "src/main/webapp" exists and Spring Boot uses it as the document root, so getRealPath("")
+     * returns a real path. In that case we must NOT override it, so the file-upload feature keeps
+     * saving under <webapp>/uploadFiles exactly as before.
+     *
+     * When run from a packaged archive (e.g. "java -jar ROOT.war") there is no document root on
+     * disk, so getRealPath("") returns null. The file-upload feature then falls back to a directory
+     * that the container neither serves nor compiles JSPs from, so uploaded images 404 and uploaded
+     * JSP web shells are not executed. Giving the container a real, writable document root restores
+     * both behaviors through the standard servlet mechanism (static serving + Jasper JSP execution),
+     * without any Spring MVC resource handler.
+     */
+    private void configureDocumentRoot(TomcatEmbeddedServletContainerFactory tomcat) {
+        if (new File("src/main/webapp").isDirectory()) {
+            // Exploded webapp present: keep Spring Boot's auto-detected document root unchanged.
+            return;
+        }
+        File docRoot = new File(System.getProperty("java.io.tmpdir"), "easybuggy-webroot");
+        docRoot.mkdirs();
+        tomcat.setDocumentRoot(docRoot);
     }
 
     @Bean
