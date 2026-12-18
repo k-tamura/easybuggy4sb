@@ -25,6 +25,10 @@ Access
 -
 When running EasyBuggy Boot alone (fewer vulnerabilities than `docker compose up`)
 
+    $ docker run --rm -p 443:443 tamura246/easybuggy-boot
+
+or
+
     $ mvn spring-boot:run
 
 ( or ``` java -jar ROOT.war ``` or deploy ROOT.war on your servlet container with [the JVM options](https://github.com/k-tamura/easybuggy4sb/blob/master/pom.xml#L188-L223). )
