@@ -14,6 +14,10 @@
 				<td th:text="#{label.password} + ' : '"></td>
 				<td><input type="password" name="password" size="20" autocomplete="off" /></td>
 			</tr>
+			<tr th:if="${rememberMeEnabled != null and rememberMeEnabled}">
+				<td></td>
+				<td><label><input type="checkbox" name="rememberMe" value="true" /> <span th:text="#{label.remember.me}"></span></label></td>
+			</tr>
 			<tr>
 				<td></td>
 				<td><input id="loginSubmit" type="submit" th:value="#{label.login}" /></td>

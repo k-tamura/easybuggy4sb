@@ -14,6 +14,15 @@ public class InitializationListener implements ServletContextListener {
     public void contextInitialized(ServletContextEvent event) {
 
         /*
+         * Reproduce the behaviour of Apache Commons Collections 3.2.1 and earlier, where the
+         * functor classes (InvokerTransformer and friends) could be deserialized without any
+         * restriction. Version 3.2.2 blocks this by default; re-enabling it here makes the classic
+         * deserialization gadget chains work again, so the insecure deserialization demo (the
+         * login page's rememberMe cookie) can actually be exploited.
+         */
+        System.setProperty("org.apache.commons.collections.enableUnsafeSerialization", "true");
+
+        /*
          * Suppress noisy messages output by the ESAPI library. For more detail:
          * https://stackoverflow.com/questions/45857064/how-to-suppress-messages-output-by-esapi-library
          */
