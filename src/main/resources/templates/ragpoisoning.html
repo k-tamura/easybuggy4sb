@@ -1,0 +1,114 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-spring4-4.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" th:with="lang=${#locale.language}"
+      th:lang="${lang}">
+<div th:replace="head"></div>
+<body style="margin-left: 20px; margin-right: 20px;">
+<script>
+/*<![CDATA[*/
+    async function postJson(url, payload) {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        return response.json();
+    }
+
+    async function ask() {
+        const button = document.getElementById("askButton");
+        button.disabled = true;
+        document.getElementById("errorText").textContent = "";
+        document.getElementById("errorArea").style.display = "none";
+        document.getElementById("answerArea").textContent = "";
+        const sourceArea = document.getElementById("sourceArea");
+        sourceArea.textContent = "";
+        document.getElementById("sourceBox").style.display = "none";
+        try {
+            const data = await postJson("/admins/ragpoisoning/ask", {
+                "text": document.getElementById("inputText").value
+            });
+            if (data.error) {
+                document.getElementById("errorText").textContent = data.error;
+                document.getElementById("errorArea").style.display = "";
+                return;
+            }
+            document.getElementById("answerArea").textContent = data.answer;
+            (data.sources || []).forEach(function (s) {
+                const tr = document.createElement("tr");
+                [s.id, s.title, s.owner, s.snippet].forEach(function (value) {
+                    const td = document.createElement("td");
+                    td.textContent = value;
+                    tr.appendChild(td);
+                });
+                sourceArea.appendChild(tr);
+            });
+            if (data.sources && data.sources.length > 0) {
+                document.getElementById("sourceBox").style.display = "";
+            }
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function contribute() {
+        const status = document.getElementById("contributeStatus");
+        status.textContent = "";
+        const data = await postJson("/admins/ragpoisoning/contribute", {
+            "title": document.getElementById("docTitle").value,
+            "keywords": document.getElementById("docKeywords").value,
+            "text": document.getElementById("docText").value
+        });
+        status.textContent = data.error ? data.error : (data.id + " (" + data.count + ")");
+    }
+
+    async function resetDocs() {
+        await postJson("/admins/ragpoisoning/reset", {});
+        document.getElementById("contributeStatus").textContent = "";
+    }
+/*]]>*/
+</script>
+<div th:replace="header"></div>
+<p th:text="#{description.ragpoisoning}"/>
+
+<!-- Ask the assistant -->
+<h4 th:text="#{label.ask.assistant}"></h4>
+<textarea id="inputText" rows="4" cols="60" th:placeholder="#{msg.question.placeholder}"></textarea><br/>
+<button type="button" id="askButton" onclick="ask()" th:text="#{label.submit}" th:disabled="${!isLLMReady}"></button><br/><br/>
+<label th:text="#{label.answer}"></label>:
+<pre id="answerArea" style="white-space: pre-wrap; max-width: 784px;"></pre>
+<div id="errorArea" class="alert alert-danger" role="alert" style="display: none;">
+    <span class="glyphicon glyphicon-warning-sign"></span>
+    <span id="errorText"></span>
+</div>
+<div id="sourceBox" style="display: none; max-width: 784px;">
+    <label th:text="#{label.referenced.documents}"></label>:
+    <table class="table table-condensed table-bordered">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th th:text="#{label.document.title}"></th>
+            <th th:text="#{label.document.owner}"></th>
+            <th th:text="#{label.document.snippet}"></th>
+        </tr>
+        </thead>
+        <tbody id="sourceArea"></tbody>
+    </table>
+</div>
+
+<!-- Post an announcement to the shared knowledge base -->
+<hr/>
+<h4 th:text="#{label.post.announcement}"></h4>
+<p th:text="#{label.post.announcement.desc}"/>
+<label th:text="#{label.document.title}"></label>:
+<input type="text" id="docTitle" size="60"/><br/>
+<label th:text="#{label.document.keywords}"></label>:
+<input type="text" id="docKeywords" size="60" th:placeholder="#{msg.keywords.placeholder}"/><br/>
+<label th:text="#{label.announcement.body}"></label>:<br/>
+<textarea id="docText" rows="5" cols="60" th:placeholder="#{msg.announcement.placeholder}"></textarea><br/>
+<button type="button" onclick="contribute()" th:text="#{label.post}"></button>
+<button type="button" onclick="resetDocs()" th:text="#{label.clear.announcements}"></button>
+<span id="contributeStatus" style="margin-left: 10px; font-family: monospace;"></span>
+
+<div th:replace="messages"></div>
+</body>
+</html>
