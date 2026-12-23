@@ -61,12 +61,13 @@ import org.springframework.web.util.UrlPathHelper;
 public class PostRedirectGetInterceptor extends HandlerInterceptorAdapter {
 
     /**
-     * Paths not covered: the login pages, because the brute force, session fixation, LDAP injection and open
-     * redirect features depend on how their POST responses behave. (A successful login is already redirected.)
+     * Paths not covered: the login pages, because the brute force, session fixation, LDAP injection, open
+     * redirect and insecure deserialization (Remember Me) features depend on how their POST responses behave.
+     * (A successful login is already redirected.)
      */
     private static final Set<String> EXCLUDED_PATHS = new HashSet<String>(Arrays.asList(
             "/login", "/bruteforce/login", "/ldapijc/login", "/openredirect/login", "/status/login",
-            "/sessionfixation/login"));
+            "/sessionfixation/login", "/deserialization/login"));
 
     /** Model keys of the messages shown by messages.html. */
     private static final Set<String> MESSAGE_KEYS = new HashSet<String>(Arrays.asList("msg", "errmsg", "detailmsg"));
