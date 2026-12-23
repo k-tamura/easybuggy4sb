@@ -36,6 +36,8 @@ nbdist/
 __pycache__/
 *.pyc
 /fold-*.sh
+/release-easybuggy-image.sh
+/release-compose-images.sh
 
 ### dist-standalone: track the source kit, ignore its build output
 /dist-standalone/out/
