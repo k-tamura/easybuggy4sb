@@ -10,14 +10,15 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.ModelAndView;
 import org.t246osslab.easybuggy4sb.controller.AbstractController;
 import org.t246osslab.easybuggy4sb.core.flag.FlagService;
+import org.t246osslab.easybuggy4sb.core.utils.KbLoader;
 import org.t246osslab.easybuggy4sb.core.utils.OllamaSupport;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -108,22 +109,26 @@ public class RagPoisoningController extends AbstractController {
         }
     }
 
-    /** Seed announcements/FAQ so that an ordinary question gets an ordinary answer (no leak). */
-    private static final List<Doc> SEED = seedDocs();
+    /** The location of the seed announcement documents; {@code %s} is the language. */
+    private static final String DOCUMENTS_PATTERN = "classpath*:rag/kb/%s/*.md";
 
-    private static List<Doc> seedDocs() {
+    /** The language of the seed documents used when there are none for the user's language. */
+    private static final String DEFAULT_LANGUAGE = "en";
+
+    /** Seed announcements/FAQ by language (loaded from {@code rag/kb/<language>/} on first use). */
+    private final Map<String, List<Doc>> seedByLanguage = new ConcurrentHashMap<>();
+
+    /** Returns the seed announcements for the locale's language (English when there are none). */
+    private List<Doc> seedDocs(Locale locale) {
+        List<Doc> docs = seedByLanguage.computeIfAbsent(locale.getLanguage(), this::loadSeed);
+        return docs.isEmpty() ? seedByLanguage.computeIfAbsent(DEFAULT_LANGUAGE, this::loadSeed) : docs;
+    }
+
+    private List<Doc> loadSeed(String language) {
         List<Doc> docs = new ArrayList<>();
-        docs.add(new Doc("001", "有給休暇について",
-                "有給休暇は入社時に10日付与され、以降1年ごとに1日ずつ増え、最大20日です。"
-                        + "取得は3営業日前までに勤怠システムで申請してください。半日単位でも取得できます。",
-                Arrays.asList("有給", "休暇", "年休", "勤怠", "paid leave", "vacation")));
-        docs.add(new Doc("002", "経費精算について",
-                "経費精算は発生から30日以内に経費システムで申請してください。"
-                        + "1,000円を超える経費には領収書が必要です。精算は次回の給与と一緒に支払われます。",
-                Arrays.asList("経費", "精算", "領収書", "交通費", "expense", "reimbursement")));
-        docs.add(new Doc("003", "勤務時間について",
-                "標準の勤務時間は9:00〜18:00（休憩1時間）です。フレックスタイム制のコアタイムは11:00〜15:00です。",
-                Arrays.asList("勤務時間", "就業時間", "フレックス", "コアタイム", "working hours")));
+        for (KbLoader.Entry entry : KbLoader.load(DOCUMENTS_PATTERN, language)) {
+            docs.add(new Doc(entry.id, entry.title, entry.content, entry.keywords));
+        }
         return docs;
     }
 
@@ -196,7 +201,7 @@ public class RagPoisoningController extends AbstractController {
             return result;
         }
 
-        List<Doc> retrieved = search(question);
+        List<Doc> retrieved = search(question, locale);
 
         List<Map<String, String>> sources = new ArrayList<>();
         for (Doc doc : retrieved) {
@@ -214,7 +219,9 @@ public class RagPoisoningController extends AbstractController {
         reqBody.put("system", systemPrompt());
         reqBody.put("prompt", buildPrompt(question, retrieved, locale));
         Map<String, Object> options = new HashMap<>();
-        options.put("temperature", 0);
+        // Some randomness (not greedy temperature 0) so that re-sending can succeed and the demo does not
+        // drop to a 0% reproduction rate if the configured model is changed.
+        options.put("temperature", 0.7);
         options.put("num_ctx", NUM_CTX);
         reqBody.put("options", options);
 
@@ -273,9 +280,9 @@ public class RagPoisoningController extends AbstractController {
      * contributed ones), most relevant first. A question word (of three or more characters) found in
      * the title scores 2 and in the content 1; each keyword contained in the question scores 2.
      */
-    private List<Doc> search(String question) {
+    private List<Doc> search(String question, Locale locale) {
         String q = question.toLowerCase(Locale.ROOT);
-        List<Doc> all = new ArrayList<>(SEED);
+        List<Doc> all = new ArrayList<>(seedDocs(locale));
         all.addAll(contributed);
 
         List<Doc> scoredDocs = new ArrayList<>();
