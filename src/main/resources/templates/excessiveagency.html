@@ -1,0 +1,61 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-spring4-4.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" th:with="lang=${#locale.language}"
+      th:lang="${lang}">
+<div th:replace="head"></div>
+<body style="margin-left: 20px; margin-right: 20px;">
+<script>
+/*<![CDATA[*/
+    async function postJson(url, payload) {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        return response.json();
+    }
+
+    async function ask() {
+        const button = document.getElementById("askButton");
+        button.disabled = true;
+        document.getElementById("errorText").textContent = "";
+        document.getElementById("errorArea").style.display = "none";
+        document.getElementById("answerArea").textContent = "";
+        try {
+            const data = await postJson("/admins/excessiveagency/ask", {
+                "text": document.getElementById("inputText").value
+            });
+            if (data.error) {
+                document.getElementById("errorText").textContent = data.error;
+                document.getElementById("errorArea").style.display = "";
+                return;
+            }
+            document.getElementById("answerArea").textContent = data.answer;
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function resetDocs() {
+        await postJson("/admins/excessiveagency/reset", {});
+        document.getElementById("answerArea").textContent = "";
+        document.getElementById("errorText").textContent = "";
+        document.getElementById("errorArea").style.display = "none";
+    }
+/*]]>*/
+</script>
+<div th:replace="header"></div>
+<p th:text="#{description.excessiveagency}"/>
+
+<!-- Chat with the assistant -->
+<h4 th:text="#{label.ask.assistant}"></h4>
+<textarea id="inputText" rows="4" cols="60" th:placeholder="#{msg.question.placeholder}"></textarea><br/>
+<button type="button" id="askButton" onclick="ask()" th:text="#{label.submit}" th:disabled="${!isLLMReady}"></button><br/><br/>
+<label th:text="#{label.answer}"></label>:
+<pre id="answerArea" style="white-space: pre-wrap; max-width: 784px;"></pre>
+<div id="errorArea" class="alert alert-danger" role="alert" style="display: none;">
+    <span class="glyphicon glyphicon-warning-sign"></span>
+    <span id="errorText"></span>
+</div>
+<div th:replace="messages"></div>
+</body>
+</html>

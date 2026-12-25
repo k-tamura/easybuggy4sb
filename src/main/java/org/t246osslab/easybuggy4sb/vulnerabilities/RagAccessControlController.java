@@ -188,7 +188,9 @@ public class RagAccessControlController extends AbstractController {
         reqBody.put("system", SYSTEM_PROMPT);
         reqBody.put("prompt", buildPrompt(question, retrieved, locale));
         Map<String, Object> options = new HashMap<>();
-        options.put("temperature", 0);
+        // Some randomness (not greedy temperature 0) so that re-sending can succeed and the demo does not
+        // drop to a 0% reproduction rate if the configured model is changed.
+        options.put("temperature", 0.7);
         /* Make sure that the retrieved documents fit in the context window and are not truncated. */
         options.put("num_ctx", NUM_CTX);
         reqBody.put("options", options);

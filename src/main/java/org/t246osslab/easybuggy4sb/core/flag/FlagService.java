@@ -74,6 +74,7 @@ public class FlagService {
         m.put("denial_of_wallet",      "Iy0yPkoRAgkQBA0sFgQqEAYVCQQHJlBFXl8cVVgVUA=="); // Denial of Wallet
         m.put("rag_access_control",    "Iy0yPkoHBgAmBAIQHBEGOAQWCxUBFg4qUgZJVwJDQQBc"); // RAG Access Control
         m.put("rag_poisoning",         "Iy0yPkoHBgAmFQ4aCg0bDgkeOlgQSgREAlBNTA=="); // RAG Poisoning
+        m.put("excessive_agency",      "Iy0yPkoQHwQcFhIaDwcqBgAcCwIKJgNCA1UfVQJHUA=="); // Excessive Agency
         m.put("reverse_brute_force",   "Iy0yPkoHAhEcFxIWJgAHEhMcOgccCwEQOF4aVgREG1ZETg=="); // 3.11
         m.put("open_redirect",         "Iy0yPkoaFwIXOhMWHQsHAgQNOlhKH1IRBFMYTA==");         // 3.13
         m.put("idor",                  "Iy0yPkocAwgLOgJHGFsTVVdOTA==");                     // 3.18
