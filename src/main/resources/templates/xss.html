@@ -14,5 +14,10 @@
             <th:block th:utext="#{msg.note.xss}"></th:block>
 		</div>
 	</form>
+	<!-- jQuery and MathJax are loaded per-page (not globally); on this page they let injected payloads run, which is intentional for the XSS lesson. -->
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"
+			integrity="sha384-3ceskX3iaEnIogmQchP8opvBy3Mi7Ce34nWjpBIwVTHfGYWQS9jwHDVRnpKKHJg7" crossorigin="anonymous"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.0/MathJax.js?config=TeX-AMS_CHTML"
+			integrity="sha384-crwIf/BuaWM9rM65iM+dWFldgQ1Un8jWZMuh3puxb8TOY9+linwLoI7ZHZT+aekW" crossorigin="anonymous"></script>
 </body>
 </html>
