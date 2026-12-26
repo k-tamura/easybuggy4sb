@@ -17,7 +17,7 @@ import org.t246osslab.easybuggy4sb.controller.AbstractController;
 public class CSSInjectionController extends AbstractController {
 
     @RequestMapping(value = "/admins/cssinject")
-    public ModelAndView process(@RequestParam(value = "style", required = false, defaultValue = "@import url('https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css');") String style, ModelAndView mav,
+    public ModelAndView process(@RequestParam(value = "style", required = false, defaultValue = "@import url('https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/3.3.7/css/bootstrap.min.css');") String style, ModelAndView mav,
             Locale locale) {
         setViewAndCommonObjects(mav, locale, "cssinjection");
         Resource resource = new ClassPathResource("/css/cssinjection.css");
