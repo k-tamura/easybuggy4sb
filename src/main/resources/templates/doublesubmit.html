@@ -1,0 +1,52 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-spring4-4.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" th:with="lang=${#locale.language}" th:lang="${lang}">
+<div th:replace="head"></div>
+<body style="margin-left: 20px; margin-right: 20px;">
+	<div th:replace="header"></div>
+
+	<table style="border-collapse: collapse;">
+		<tr><td th:text="#{label.ds.product}"></td><td style="padding-left: 12px;" th:text="${itemName}"></td></tr>
+		<tr><td th:text="#{label.ds.price}"></td><td style="padding-left: 12px;"><span th:text="${price}"></span> pt</td></tr>
+		<tr><td th:text="#{label.ds.balance}"></td><td style="padding-left: 12px;"><span th:text="${points}"></span> pt</td></tr>
+	</table>
+	<br />
+
+	<!-- data-allow-resubmit intentionally opts this form out of the global double-submit guard. -->
+	<form action="doublesubmit" method="post" data-allow-resubmit="true">
+		<input type="submit" th:value="#{label.ds.order}" />
+	</form>
+	<br />
+
+	<h4 th:text="#{label.ds.history}"></h4>
+	<div th:if="${orders == null or orders.isEmpty()}" th:text="#{label.ds.noorders}"></div>
+	<table th:if="${orders != null and !orders.isEmpty()}" border="1" style="border-collapse: collapse;">
+		<tr>
+			<th style="padding: 4px 10px;" th:text="#{label.ds.orderno}"></th>
+			<th style="padding: 4px 10px;" th:text="#{label.ds.product}"></th>
+			<th style="padding: 4px 10px;" th:text="#{label.ds.price}"></th>
+			<th style="padding: 4px 10px;" th:text="#{label.ds.datetime}"></th>
+		</tr>
+		<tr th:each="o : ${orders}">
+			<td style="padding: 4px 10px;" th:text="${o.no}"></td>
+			<td style="padding: 4px 10px;" th:text="${o.item}"></td>
+			<td style="padding: 4px 10px;"><span th:text="${o.price}"></span> pt</td>
+			<td style="padding: 4px 10px;" th:text="${o.datetime}"></td>
+		</tr>
+	</table>
+	<br />
+
+	<div th:if="${msg != null}">
+		<th:block th:text="${msg}"></th:block><br /><br />
+	</div>
+	<div th:if="${errmsg != null}" class="alert alert-danger" role="alert">
+		<span class="glyphicon glyphicon-warning-sign"></span>
+		<th:block th:text="${errmsg}"></th:block><br />
+		<span style="font-family: monospace; white-space: pre;"><th:block th:text="${detailmsg}"></th:block></span>
+	</div>
+	<div th:if="${note != null and (hideHints == null or !hideHints)}" class="alert alert-info" role="alert">
+		<span class="glyphicon glyphicon-info-sign"></span>
+		<th:block th:utext="${note}"></th:block>
+		<a th:href="@{/doublesubmit/reset}" th:text="#{label.ds.reset}" class="btn btn-default btn-sm" style="margin-left: 10px;"></a>
+	</div>
+</body>
+</html>
