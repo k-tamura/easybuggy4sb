@@ -1,0 +1,16 @@
+<!DOCTYPE html SYSTEM "http://www.thymeleaf.org/dtd/xhtml1-strict-thymeleaf-spring4-4.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" th:with="lang=${#locale.language}" th:lang="${lang}">
+<div th:replace="head"></div>
+<body style="margin-left: 20px; margin-right: 20px;">
+	<div th:replace="header"></div>
+	<form action="ssti" method="post">
+		<p th:utext="#{msg.enter.email.template}" /><br />
+		<textarea name="template" rows="8" cols="80" th:text="${template}"></textarea><br /><br />
+		<input type="submit" th:value="#{label.preview}" /><br /><br />
+	</form>
+	<h4 th:text="#{label.ssti.rendered}"></h4>
+	<div style="border: 1px solid #cccccc; padding: 10px;" th:utext="${rendered}"></div>
+	<br />
+	<div th:replace="messages"></div>
+</body>
+</html>
