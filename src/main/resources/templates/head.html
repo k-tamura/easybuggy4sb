@@ -11,4 +11,20 @@
 		integrity="sha384-OHBBOqpYHNsIqQy8hL1U+8OXf9hH6QRxi0+EODezv82DfnZoV7qoHAZDwMwEJvSw" crossorigin="anonymous" />
 	<script src="https://cdn.jsdelivr.net/gh/google/code-prettify@e006587b4a893f0281e9dc9a53001c7ed584d4e7/loader/run_prettify.js"
 			integrity="sha384-kzCVIKjPGX5Z3kl3N77p1HfqOB9a1qXhDxX5FhD9AEDuQKEShJBzrR0o3iKAMUWR" crossorigin="anonymous"></script>
+	<script>
+	/* Lightweight guard against accidental double submission (e.g. double-clicking the submit button).
+	   The first submit of a form goes through unchanged; any further submit is blocked until the page
+	   reloads. A form that must stay re-submittable (such as a deliberate double-submit lesson) can opt
+	   out with the data-allow-resubmit attribute. AJAX buttons (type="button") never fire submit, so
+	   they are unaffected. */
+	document.addEventListener('submit', function (e) {
+		var form = e.target;
+		if (!form || form.getAttribute('data-allow-resubmit') != null) { return; }
+		if (form.__ebSubmitting) { e.preventDefault(); return; }
+		form.__ebSubmitting = true;
+		setTimeout(function () {
+			form.querySelectorAll('input[type=submit], button[type=submit]').forEach(function (b) { b.disabled = true; });
+		}, 0);
+	}, true);
+	</script>
 </head>
